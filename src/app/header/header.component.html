@@ -9,10 +9,18 @@
       <li class="nav-item dropdown" appDropdown #menu="appDropdown">
         <button type="button" class="btn nav-link dropdown-toggle" [attr.aria-expanded]="menu.isOpen()">Manage</button>
         <ul class="dropdown-menu dropdown-menu-end" data-bs-popper="static" [class.show]="menu.isOpen()">
-          <li><button type="button" class="dropdown-item" disabled>Save Data</button></li>
-          <li><button type="button" class="dropdown-item" disabled>Fetch Data</button></li>
+          <li><button type="button" class="dropdown-item" (click)="onSaveData()">Save Data</button></li>
+          <li><button type="button" class="dropdown-item" (click)="onFetchData()">Fetch Data</button></li>
         </ul>
       </li>
     </ul>
   </div>
 </nav>
+<div class="container" role="status">
+  @if (message()) {
+    <div class="alert alert-info alert-dismissible py-2">
+      {{ message() }}
+      <button type="button" class="btn-close py-2" aria-label="Close message" (click)="message.set('')"></button>
+    </div>
+  }
+</div>

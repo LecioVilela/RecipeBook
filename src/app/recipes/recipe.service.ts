@@ -35,6 +35,10 @@ export class RecipeService {
     return this.items()[index];
   }
 
+  replaceRecipes(recipes: Recipe[]) {
+    this.items.set(recipes);
+  }
+
   addRecipe(recipe: Recipe) {
     this.items.update(recipes => [...recipes, recipe]);
   }

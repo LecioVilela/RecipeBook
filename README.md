@@ -23,5 +23,10 @@ npm ci
 - List, add, edit and delete recipes, each with its ingredients.
 - Send the ingredients of a recipe to the shopping list.
 - Add, edit and delete shopping list items.
+- Save the recipes and the shopping list in the browser and load them later.
 
-The data is kept only in memory: reloading the page restores the initial recipes. **Save Data** and **Fetch Data** are disabled because they are not implemented yet.
+## Saving data
+
+Changes stay in memory until you choose **Manage > Save Data**. Reloading the page restores the initial recipes; **Manage > Fetch Data** replaces them with the saved data.
+
+The data is saved in the `localStorage` of the browser. It is not sent to a server or shared with other browsers, and clearing the site data removes it.

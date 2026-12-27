@@ -10,6 +10,10 @@ export class ShoppingListService {
 
   readonly ingredients = this.items.asReadonly();
 
+  replaceIngredients(ingredients: Ingredient[]) {
+    this.items.set(ingredients);
+  }
+
   addIngredient(ingredient: Ingredient) {
     this.addIngredients([ingredient]);
   }
