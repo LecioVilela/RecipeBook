@@ -1,14 +1,18 @@
-import { Directive, ElementRef, HostBinding, HostListener } from "@angular/core";
+import { Directive, ElementRef, inject, signal } from '@angular/core';
 
 @Directive({
-    selector: '[appDropdown]'
+  selector: '[appDropdown]',
+  standalone: false,
+  exportAs: 'appDropdown',
+  host: { '(document:click)': 'toggle($event)' }
 })
-
 export class DropdownDirective {
-    @HostBinding('class.open') isOpen = false;
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
-    @HostListener('document:click', ['$event']) toggleOpen(event: Event) {
-        this.isOpen = this.elRef.nativeElement.contains(event.target) ? !this.isOpen : false;
-    }
-    constructor(private elRef: ElementRef) { }
+  readonly isOpen = signal(false);
+
+  toggle(event: Event) {
+    const clickedInside = this.element.nativeElement.contains(event.target as Node);
+    this.isOpen.update(open => clickedInside && !open);
+  }
 }

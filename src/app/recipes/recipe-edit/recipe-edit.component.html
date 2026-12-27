@@ -1,1 +1,53 @@
-<p>recipe-edit works!</p>
+<form [formGroup]="form()" (ngSubmit)="onSubmit()">
+  <div class="mb-3">
+    <button type="submit" class="btn btn-success me-1">Save</button>
+    <button type="button" class="btn btn-danger" (click)="close()">Cancel</button>
+  </div>
+  <div class="mb-3">
+    <label for="name" class="form-label">Recipe Name</label>
+    <input type="text" id="name" class="form-control" formControlName="name" [class.is-invalid]="isInvalid(form().controls.name)">
+    @if (isInvalid(form().controls.name)) {
+      <div class="invalid-feedback d-block">Please enter a name.</div>
+    }
+  </div>
+  <div class="mb-3">
+    <label for="imagePath" class="form-label">Image URL</label>
+    <input type="text" id="imagePath" class="form-control" formControlName="imagePath" [class.is-invalid]="isInvalid(form().controls.imagePath)">
+    @if (isInvalid(form().controls.imagePath)) {
+      <div class="invalid-feedback d-block">Please enter an image URL.</div>
+    }
+  </div>
+  @if (form().controls.imagePath.value; as imagePath) {
+    <img [src]="imagePath" alt="" class="img-fluid mb-3" style="max-height: 200px;">
+  }
+  <div class="mb-3">
+    <label for="description" class="form-label">Description</label>
+    <textarea id="description" class="form-control" rows="6" formControlName="description" [class.is-invalid]="isInvalid(form().controls.description)"></textarea>
+    @if (isInvalid(form().controls.description)) {
+      <div class="invalid-feedback d-block">Please enter a description.</div>
+    }
+  </div>
+  <fieldset formArrayName="ingredients">
+    <legend class="h5">Ingredients</legend>
+    @for (ingredient of form().controls.ingredients.controls; track ingredient) {
+      <div class="row g-2 mb-2" [formGroupName]="$index">
+        <div class="col">
+          <input type="text" class="form-control" formControlName="name" placeholder="Name" aria-label="Ingredient name" [class.is-invalid]="isInvalid(ingredient.controls.name)">
+          @if (isInvalid(ingredient.controls.name)) {
+            <div class="invalid-feedback d-block">Please enter a name.</div>
+          }
+        </div>
+        <div class="col-3">
+          <input type="number" class="form-control" formControlName="amount" placeholder="Amount" aria-label="Ingredient amount" min="1" step="1" [class.is-invalid]="isInvalid(ingredient.controls.amount)">
+          @if (isInvalid(ingredient.controls.amount)) {
+            <div class="invalid-feedback d-block">Use a whole number above zero.</div>
+          }
+        </div>
+        <div class="col-auto">
+          <button type="button" class="btn btn-danger" aria-label="Remove ingredient" (click)="onDeleteIngredient($index)">X</button>
+        </div>
+      </div>
+    }
+    <button type="button" class="btn btn-success" (click)="onAddIngredient()">Add Ingredient</button>
+  </fieldset>
+</form>

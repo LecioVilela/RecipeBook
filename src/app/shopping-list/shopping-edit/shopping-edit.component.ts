@@ -1,30 +1,57 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup } from '@angular/forms';
+import { Ingredient } from '../../shared/ingredient.model';
+import { positiveInteger, requiredText } from '../../shared/validators';
 import { ShoppingListService } from '../shopping-list.service';
-import { Ingredient } from './../../shared/ingredient.model';
 
 @Component({
   selector: 'app-shopping-edit',
+  standalone: false,
   templateUrl: './shopping-edit.component.html',
-  styleUrls: ['./shopping-edit.component.css']
+  styleUrl: './shopping-edit.component.css'
 })
-export class ShoppingEditComponent implements OnInit {
+export class ShoppingEditComponent {
+  private readonly shoppingList = inject(ShoppingListService);
 
-  @ViewChild('nameInput', {static: false}) nameInputRef: ElementRef;
-  @ViewChild('amountInput', {static: false}) amountInputRef: ElementRef;
-  // old way to use properties from a object
-                                            // ingredientAdded = new EventEmitter<{name: string, amount: number}>(); //
-  // instead use this:
-  // @Output() ingredientAdded = new EventEmitter<Ingredient>();
+  /** Null when adding an ingredient. */
+  readonly editedIndex = signal<number | null>(null);
+  /** Replaced as a whole on each edit, so the screen always follows the selected ingredient. */
+  readonly form = signal(this.createForm());
 
-  constructor(private slService: ShoppingListService) { }
-
-  ngOnInit() {
+  edit(index: number) {
+    this.editedIndex.set(index);
+    this.form.set(this.createForm(this.shoppingList.ingredients()[index]));
   }
 
-  onAddItem() {
-    const ingName = this.nameInputRef.nativeElement.value;
-    const ingAmount = this.amountInputRef.nativeElement.value;
-    const ingNew = new Ingredient(ingName, ingAmount);
-    this.slService.addIngredient(ingNew);
+  onSubmit() {
+    const { name, amount } = this.form().getRawValue();
+    const ingredient = new Ingredient(name.trim(), Number(amount));
+    const index = this.editedIndex();
+    if (index === null) {
+      this.shoppingList.addIngredient(ingredient);
+    } else {
+      this.shoppingList.updateIngredient(index, ingredient);
+    }
+    this.onClear();
+  }
+
+  onDelete() {
+    const index = this.editedIndex();
+    if (index !== null) {
+      this.shoppingList.deleteIngredient(index);
+      this.onClear();
+    }
+  }
+
+  onClear() {
+    this.editedIndex.set(null);
+    this.form.set(this.createForm());
+  }
+
+  private createForm(ingredient?: Ingredient) {
+    return new FormGroup({
+      name: new FormControl(ingredient?.name ?? '', { nonNullable: true, validators: requiredText }),
+      amount: new FormControl<number | null>(ingredient?.amount ?? null, positiveInteger)
+    });
   }
 }
