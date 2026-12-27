@@ -1,63 +1,53 @@
-<div class="row" *ngIf="recipeForm">
-  <div class="col-xs-12">
-    <form [formGroup]="recipeForm" (ngSubmit)="onSubmit()">
-      <div class="row">
-        <div class="col-xs-12">
-          <button type="submit" class="btn btn-success">Save</button>
-          <button type="button" class="btn btn-danger" (click)="onCancel()">Cancel</button>
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-xs-12">
-          <div class="form-group">
-            <label for="name">Recipe Name</label>
-            <input type="text" id="name" class="form-control" formControlName="name">
-            <span class="help-block" *ngIf="isInvalid(['name'])">Please enter a name.</span>
-          </div>
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-xs-12">
-          <div class="form-group">
-            <label for="imagePath">Image URL</label>
-            <input type="text" id="imagePath" class="form-control" formControlName="imagePath">
-            <span class="help-block" *ngIf="isInvalid(['imagePath'])">Please enter an image URL.</span>
-          </div>
-          <img [src]="recipeForm.value['imagePath']" class="img-responsive" style="max-height: 200px;" *ngIf="recipeForm.value['imagePath']">
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-xs-12">
-          <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description" class="form-control" rows="6" formControlName="description"></textarea>
-            <span class="help-block" *ngIf="isInvalid(['description'])">Please enter a description.</span>
-          </div>
-        </div>
-      </div>
-      <div class="row" formArrayName="ingredients">
-        <div class="col-xs-12">
-          <div class="row" *ngFor="let ingredientCtrl of ingredientControls; let i = index" [formGroupName]="i" style="margin-top: 10px;">
-            <div class="col-xs-8">
-              <input type="text" class="form-control" formControlName="name" placeholder="Name" aria-label="Ingredient name">
-              <span class="help-block" *ngIf="isInvalid(['ingredients', i, 'name'])">Please enter a name.</span>
-            </div>
-            <div class="col-xs-2">
-              <input type="number" class="form-control" formControlName="amount" placeholder="Amount" aria-label="Ingredient amount" min="1" step="1">
-              <span class="help-block" *ngIf="isInvalid(['ingredients', i, 'amount'])">Use a whole number above zero.</span>
-            </div>
-            <div class="col-xs-2">
-              <button type="button" class="btn btn-danger" aria-label="Remove ingredient" (click)="onDeleteIngredient(i)">X</button>
-            </div>
-          </div>
-          <hr>
-          <div class="row">
-            <div class="col-xs-12">
-              <button type="button" class="btn btn-success" (click)="onAddIngredient()">Add Ingredient</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </form>
+<form [formGroup]="form()" (ngSubmit)="onSubmit()">
+  <div class="mb-3">
+    <button type="submit" class="btn btn-success me-1">Save</button>
+    <button type="button" class="btn btn-danger" (click)="close()">Cancel</button>
   </div>
-</div>
+  <div class="mb-3">
+    <label for="name" class="form-label">Recipe Name</label>
+    <input type="text" id="name" class="form-control" formControlName="name" [class.is-invalid]="isInvalid(form().controls.name)">
+    @if (isInvalid(form().controls.name)) {
+      <div class="invalid-feedback d-block">Please enter a name.</div>
+    }
+  </div>
+  <div class="mb-3">
+    <label for="imagePath" class="form-label">Image URL</label>
+    <input type="text" id="imagePath" class="form-control" formControlName="imagePath" [class.is-invalid]="isInvalid(form().controls.imagePath)">
+    @if (isInvalid(form().controls.imagePath)) {
+      <div class="invalid-feedback d-block">Please enter an image URL.</div>
+    }
+  </div>
+  @if (form().controls.imagePath.value; as imagePath) {
+    <img [src]="imagePath" alt="" class="img-fluid mb-3" style="max-height: 200px;">
+  }
+  <div class="mb-3">
+    <label for="description" class="form-label">Description</label>
+    <textarea id="description" class="form-control" rows="6" formControlName="description" [class.is-invalid]="isInvalid(form().controls.description)"></textarea>
+    @if (isInvalid(form().controls.description)) {
+      <div class="invalid-feedback d-block">Please enter a description.</div>
+    }
+  </div>
+  <fieldset formArrayName="ingredients">
+    <legend class="h5">Ingredients</legend>
+    @for (ingredient of form().controls.ingredients.controls; track ingredient) {
+      <div class="row g-2 mb-2" [formGroupName]="$index">
+        <div class="col">
+          <input type="text" class="form-control" formControlName="name" placeholder="Name" aria-label="Ingredient name" [class.is-invalid]="isInvalid(ingredient.controls.name)">
+          @if (isInvalid(ingredient.controls.name)) {
+            <div class="invalid-feedback d-block">Please enter a name.</div>
+          }
+        </div>
+        <div class="col-3">
+          <input type="number" class="form-control" formControlName="amount" placeholder="Amount" aria-label="Ingredient amount" min="1" step="1" [class.is-invalid]="isInvalid(ingredient.controls.amount)">
+          @if (isInvalid(ingredient.controls.amount)) {
+            <div class="invalid-feedback d-block">Use a whole number above zero.</div>
+          }
+        </div>
+        <div class="col-auto">
+          <button type="button" class="btn btn-danger" aria-label="Remove ingredient" (click)="onDeleteIngredient($index)">X</button>
+        </div>
+      </div>
+    }
+    <button type="button" class="btn btn-success" (click)="onAddIngredient()">Add Ingredient</button>
+  </fieldset>
+</form>

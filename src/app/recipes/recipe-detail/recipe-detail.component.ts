@@ -1,46 +1,29 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Recipe } from '../recipe.model';
 import { RecipeService } from '../recipe.service';
 
 @Component({
   selector: 'app-recipe-detail',
+  standalone: false,
   templateUrl: './recipe-detail.component.html',
-  styleUrls: ['./recipe-detail.component.css']
+  styleUrl: './recipe-detail.component.css'
 })
-export class RecipeDetailComponent implements OnInit {
+export class RecipeDetailComponent {
+  private readonly recipeService = inject(RecipeService);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(inject(ActivatedRoute).params, { requireSync: true });
 
-  recipe: Recipe;
-  id: number;
+  readonly id = computed(() => Number(this.params()['id']));
+  readonly recipe = computed(() => this.recipeService.getRecipeById(this.id()));
 
-  constructor(private recipeService: RecipeService,
-    private route: ActivatedRoute,
-    private router: Router) {
-
-  }
-
-  ngOnInit() {
-    this.route.params.subscribe(
-      (params: Params) => {
-        this.id = +params['id'];
-        this.recipe = this.recipeService.getRecipeById(this.id);
-        if (!this.recipe) {
-          this.router.navigate(['/recipes']);
-        }
-      }
-    );
-  }
-
-  onAddToShoppingList() {
-    this.recipeService.addIngredientsToShoppingList(this.recipe.ingredients);
-  }
-
-  onEditRecipe() {
-    this.router.navigate(['edit'], { relativeTo: this.route });
+  onAddToShoppingList(recipe: Recipe) {
+    this.recipeService.addIngredientsToShoppingList(recipe.ingredients);
   }
 
   onDeleteRecipe() {
-    this.recipeService.deleteRecipe(this.id);
+    this.recipeService.deleteRecipe(this.id());
     this.router.navigate(['/recipes']);
   }
 }

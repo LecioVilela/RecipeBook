@@ -1,60 +1,57 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { NgForm } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup } from '@angular/forms';
 import { Ingredient } from '../../shared/ingredient.model';
+import { positiveInteger, requiredText } from '../../shared/validators';
 import { ShoppingListService } from '../shopping-list.service';
 
 @Component({
   selector: 'app-shopping-edit',
+  standalone: false,
   templateUrl: './shopping-edit.component.html',
-  styleUrls: ['./shopping-edit.component.css']
+  styleUrl: './shopping-edit.component.css'
 })
-export class ShoppingEditComponent implements OnInit, OnDestroy {
-  @ViewChild('f') slForm: NgForm;
-  subscription: Subscription;
-  editMode = false;
-  editedItemIndex: number;
+export class ShoppingEditComponent {
+  private readonly shoppingList = inject(ShoppingListService);
 
-  constructor(private slService: ShoppingListService) { }
+  /** Null when adding an ingredient. */
+  readonly editedIndex = signal<number | null>(null);
+  /** Replaced as a whole on each edit, so the screen always follows the selected ingredient. */
+  readonly form = signal(this.createForm());
 
-  ngOnInit() {
-    this.subscription = this.slService.startedEditing.subscribe(
-      (index: number) => {
-        this.editMode = true;
-        this.editedItemIndex = index;
-        const editedItem = this.slService.getIngredient(index);
-        this.slForm.setValue({
-          name: editedItem.name,
-          amount: editedItem.amount
-        });
-      }
-    );
+  edit(index: number) {
+    this.editedIndex.set(index);
+    this.form.set(this.createForm(this.shoppingList.ingredients()[index]));
   }
 
-  onSubmit(form: NgForm) {
-    const { name, amount } = form.value;
-    const ingredient = new Ingredient(name.trim(), +amount);
-    if (this.editMode) {
-      this.slService.updateIngredient(this.editedItemIndex, ingredient);
+  onSubmit() {
+    const { name, amount } = this.form().getRawValue();
+    const ingredient = new Ingredient(name.trim(), Number(amount));
+    const index = this.editedIndex();
+    if (index === null) {
+      this.shoppingList.addIngredient(ingredient);
     } else {
-      this.slService.addIngredient(ingredient);
+      this.shoppingList.updateIngredient(index, ingredient);
     }
     this.onClear();
   }
 
   onDelete() {
-    if (this.editMode) {
-      this.slService.deleteIngredient(this.editedItemIndex);
+    const index = this.editedIndex();
+    if (index !== null) {
+      this.shoppingList.deleteIngredient(index);
       this.onClear();
     }
   }
 
   onClear() {
-    this.slForm.reset();
-    this.editMode = false;
+    this.editedIndex.set(null);
+    this.form.set(this.createForm());
   }
 
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
+  private createForm(ingredient?: Ingredient) {
+    return new FormGroup({
+      name: new FormControl(ingredient?.name ?? '', { nonNullable: true, validators: requiredText }),
+      amount: new FormControl<number | null>(ingredient?.amount ?? null, positiveInteger)
+    });
   }
 }

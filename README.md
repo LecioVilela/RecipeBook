@@ -1,37 +1,27 @@
-# FoodAndSnacks
+# RecipeBook
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 10.2.4.
+A recipe book and shopping list built with Angular 22, NgModules, signals, reactive forms and Bootstrap 5.
 
 ## Requirements
 
-The project uses Angular 10 with TypeScript 4.0. Install the locked versions with `npm ci`.
-
-Angular 10 uses webpack 4, which needs one extra option on Node.js 17 or later:
+Node.js 22.22.3, 24.15 or 26, or a later release of one of these lines. Install the locked versions with:
 
 ```bash
-export NODE_OPTIONS=--openssl-legacy-provider
+npm ci
 ```
 
-## Development server
+## Commands
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the app at `http://localhost:4200/` and reloads on changes |
+| `npm run build` | Creates the production build in `dist/FoodAndSnacks/browser` |
+| `npm test -- --watch=false` | Runs the unit tests once with Vitest |
 
-## Code scaffolding
+## Features
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+- List, add, edit and delete recipes, each with its ingredients.
+- Send the ingredients of a recipe to the shopping list.
+- Add, edit and delete shopping list items.
 
-## Build
-
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
-
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io). For a single run without opening a window, use `ng test --watch=false --browsers=ChromeHeadless`.
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+The data is kept only in memory: reloading the page restores the initial recipes. **Save Data** and **Fetch Data** are disabled because they are not implemented yet.

@@ -1,57 +1,71 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppModule } from '../../app.module';
-import { Ingredient } from '../../shared/ingredient.model';
 import { ShoppingListComponent } from '../shopping-list.component';
-import { ShoppingListService } from '../shopping-list.service';
 
-describe('Shopping list form', () => {
+describe('Shopping list', () => {
   let fixture: ComponentFixture<ShoppingListComponent>;
-  let service: ShoppingListService;
 
-  const settle = () => { fixture.detectChanges(); tick(); fixture.detectChanges(); };
   const page = () => fixture.nativeElement as HTMLElement;
-  const type = (selector: string, value: string) => {
-    const input = page().querySelector(selector) as HTMLInputElement;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    settle();
-  };
-  const button = (text: string) => Array.from(page().querySelectorAll('button')).find(item => item.textContent.trim() === text);
+  const input = (selector: string) => page().querySelector(selector) as HTMLInputElement;
+  const items = () => Array.from(page().querySelectorAll<HTMLElement>('.list-group-item'));
+  const texts = () => items().map(item => item.textContent?.trim());
+  const button = (text: string) =>
+    Array.from(page().querySelectorAll('button')).find(item => item.textContent?.trim() === text) as HTMLButtonElement;
 
-  beforeEach(fakeAsync(() => {
+  const type = async (selector: string, value: string) => {
+    input(selector).value = value;
+    input(selector).dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const click = async (target: HTMLElement) => {
+    target.click();
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
     TestBed.configureTestingModule({ imports: [AppModule] });
     fixture = TestBed.createComponent(ShoppingListComponent);
-    service = TestBed.inject(ShoppingListService);
-    settle();
-  }));
-
-  ['0', '-3', '1.5'].forEach(amount => {
-    it(`does not allow adding the amount ${amount}`, fakeAsync(() => {
-      type('#name', 'Rice');
-      type('#amount', amount);
-
-      expect(button('Add').disabled).toBe(true);
-    }));
+    await fixture.whenStable();
   });
 
-  it('adds, updates and deletes an ingredient', fakeAsync(() => {
-    type('#name', 'Rice');
-    type('#amount', '3');
-    button('Add').click();
-    settle();
-    expect(service.getIngredients()[2]).toEqual(new Ingredient('Rice', 3));
+  it.each(['0', '-3', '1.5'])('does not allow adding the amount %s', async amount => {
+    await type('#name', 'Rice');
+    await type('#amount', amount);
 
-    (page().querySelectorAll('.list-group-item')[2] as HTMLElement).click();
-    settle();
-    type('#amount', '4');
-    button('Update').click();
-    settle();
-    expect(service.getIngredients()[2].amount).toBe(4);
+    expect(button('Add').disabled).toBe(true);
+  });
 
-    (page().querySelectorAll('.list-group-item')[2] as HTMLElement).click();
-    settle();
-    button('Delete').click();
-    settle();
-    expect(service.getIngredients().length).toBe(2);
-  }));
+  it('adds, updates and deletes an ingredient', async () => {
+    await type('#name', 'Rice');
+    await type('#amount', '3');
+    await click(button('Add'));
+    expect(texts()).toEqual(['Apple (5)', 'Tomatoes (10)', 'Rice (3)']);
+
+    await click(items()[2]);
+    await type('#amount', '4');
+    await click(button('Update'));
+    expect(texts()).toEqual(['Apple (5)', 'Tomatoes (10)', 'Rice (4)']);
+
+    await click(items()[0]);
+    await click(button('Delete'));
+    expect(texts()).toEqual(['Tomatoes (10)', 'Rice (4)']);
+  });
+
+  it('shows the selected ingredient again after an invalid edit', async () => {
+    await click(items()[0]);
+    await type('#amount', '0');
+    expect(button('Update').disabled).toBe(true);
+
+    await click(items()[0]);
+    expect(input('#amount').value).toBe('5');
+    expect(button('Update').disabled).toBe(false);
+  });
+
+  it('clears the form', async () => {
+    await click(items()[0]);
+    await click(button('Clear'));
+
+    expect(input('#name').value).toBe('');
+    expect(button('Add').disabled).toBe(true);
+  });
 });

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { Component, computed, inject, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Ingredient } from '../../shared/ingredient.model';
 import { positiveInteger, requiredText } from '../../shared/validators';
 import { Recipe } from '../recipe.model';
@@ -8,107 +9,80 @@ import { RecipeService } from '../recipe.service';
 
 @Component({
   selector: 'app-recipe-edit',
+  standalone: false,
   templateUrl: './recipe-edit.component.html',
-  styleUrls: ['./recipe-edit.component.css']
+  styleUrl: './recipe-edit.component.css'
 })
-export class RecipeEditComponent implements OnInit {
+export class RecipeEditComponent {
+  private readonly recipeService = inject(RecipeService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.params, { requireSync: true });
 
-  id: number;
-  editMode = false;
-  recipeForm: FormGroup;
+  /** Undefined when creating a recipe. */
+  private readonly id = computed(() => {
+    const id = this.params()['id'];
+    return id === undefined ? undefined : Number(id);
+  });
 
-  constructor(
-    private route: ActivatedRoute,
-    private recipeService: RecipeService,
-    private router: Router
-  ) { }
+  /** A new form for each recipe: the router reuses this component when only the id changes. */
+  readonly form = computed(() => {
+    const id = this.id();
+    return this.createForm(id === undefined ? undefined : untracked(() => this.recipeService.getRecipeById(id)));
+  });
 
-  ngOnInit(): void {
-    this.route.params.subscribe(
-      (params: Params) => {
-        this.id = +params['id'];
-        this.editMode = params['id'] != null;
-        this.initForm();
-      }
-    );
+  isInvalid(control: AbstractControl) {
+    return control.invalid && control.touched;
   }
 
-  get ingredientControls() {
-    return (this.recipeForm.get('ingredients') as FormArray).controls;
+  onAddIngredient() {
+    this.form().controls.ingredients.push(this.createIngredient());
   }
 
-  private initForm() {
-    let recipeName = '';
-    let recipeImagePath = '';
-    let recipeDescription = '';
-    const recipeIngredients = new FormArray([]);
+  onDeleteIngredient(index: number) {
+    this.form().controls.ingredients.removeAt(index);
+  }
 
-    if (this.editMode) {
-      const recipe = this.recipeService.getRecipeById(this.id);
-      if (!recipe) {
-        this.router.navigate(['/recipes']);
-        return;
-      }
-      recipeName = recipe.name;
-      recipeImagePath = recipe.imagePath;
-      recipeDescription = recipe.description;
-      if (recipe.ingredients) {
-        for (const ingredient of recipe.ingredients) {
-          recipeIngredients.push(this.createIngredient(ingredient));
-        }
-      }
+  onSubmit() {
+    const form = this.form();
+    if (form.invalid) {
+      form.markAllAsTouched();
+      return;
     }
 
-    this.recipeForm = new FormGroup({
-      'name': new FormControl(recipeName, requiredText),
-      'imagePath': new FormControl(recipeImagePath, requiredText),
-      'description': new FormControl(recipeDescription, requiredText),
-      'ingredients': recipeIngredients
+    const value = form.getRawValue();
+    const recipe = new Recipe(
+      value.name.trim(),
+      value.description.trim(),
+      value.imagePath.trim(),
+      value.ingredients.map(item => new Ingredient(item.name.trim(), Number(item.amount)))
+    );
+    const id = this.id();
+    if (id === undefined) {
+      this.recipeService.addRecipe(recipe);
+    } else {
+      this.recipeService.updateRecipe(id, recipe);
+    }
+    this.close();
+  }
+
+  close() {
+    this.router.navigate(['../'], { relativeTo: this.route });
+  }
+
+  private createForm(recipe?: Recipe) {
+    return new FormGroup({
+      name: new FormControl(recipe?.name ?? '', { nonNullable: true, validators: requiredText }),
+      imagePath: new FormControl(recipe?.imagePath ?? '', { nonNullable: true, validators: requiredText }),
+      description: new FormControl(recipe?.description ?? '', { nonNullable: true, validators: requiredText }),
+      ingredients: new FormArray((recipe?.ingredients ?? []).map(ingredient => this.createIngredient(ingredient)))
     });
   }
 
   private createIngredient(ingredient?: Ingredient) {
     return new FormGroup({
-      'name': new FormControl(ingredient ? ingredient.name : null, requiredText),
-      'amount': new FormControl(ingredient ? ingredient.amount : null, positiveInteger)
+      name: new FormControl(ingredient?.name ?? '', { nonNullable: true, validators: requiredText }),
+      amount: new FormControl<number | null>(ingredient?.amount ?? null, positiveInteger)
     });
-  }
-
-  isInvalid(path: (string | number)[]) {
-    const control = this.recipeForm.get(path);
-    return control.invalid && control.touched;
-  }
-
-  onSubmit() {
-    if (this.recipeForm.invalid) {
-      this.recipeForm.markAllAsTouched();
-      return;
-    }
-
-    const value = this.recipeForm.value;
-    const recipe = new Recipe(
-      value.name.trim(),
-      value.description.trim(),
-      value.imagePath.trim(),
-      value.ingredients.map((item: Ingredient) => new Ingredient(item.name.trim(), +item.amount))
-    );
-    if (this.editMode) {
-      this.recipeService.updateRecipe(this.id, recipe);
-    } else {
-      this.recipeService.addRecipe(recipe);
-    }
-    this.onCancel();
-  }
-
-  onAddIngredient() {
-    (this.recipeForm.get('ingredients') as FormArray).push(this.createIngredient());
-  }
-
-  onDeleteIngredient(index: number) {
-    (this.recipeForm.get('ingredients') as FormArray).removeAt(index);
-  }
-
-  onCancel() {
-    this.router.navigate(['../'], { relativeTo: this.route });
   }
 }

@@ -1,15 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-recipe-start',
+  standalone: false,
   templateUrl: './recipe-start.component.html',
-  styleUrls: ['./recipe-start.component.css']
+  styleUrl: './recipe-start.component.css'
 })
-export class RecipeStartComponent implements OnInit {
-
-  constructor() { }
-
-  ngOnInit() {
-  }
-
-}
+export class RecipeStartComponent { }

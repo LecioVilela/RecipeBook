@@ -1,96 +1,151 @@
 import { Location } from '@angular/common';
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
 import { AppComponent } from '../../app.component';
 import { AppModule } from '../../app.module';
+import { ShoppingListService } from '../../shopping-list/shopping-list.service';
 import { RecipeService } from '../recipe.service';
 
-describe('Recipe form', () => {
+describe('Recipes', () => {
   let fixture: ComponentFixture<AppComponent>;
   let recipes: RecipeService;
 
-  const settle = () => { fixture.detectChanges(); tick(); fixture.detectChanges(); };
-  const open = (url: string) => { fixture.ngZone.run(() => TestBed.inject(Router).navigateByUrl(url)); settle(); };
   const page = () => fixture.nativeElement as HTMLElement;
-  const field = (selector: string, index = 0) => page().querySelectorAll('app-recipe-edit ' + selector)[index] as HTMLInputElement;
-  const type = (input: HTMLInputElement, value: string) => { input.value = value; input.dispatchEvent(new Event('input')); settle(); };
-  const click = (text: string) => {
-    Array.from(page().querySelectorAll<HTMLButtonElement>('app-recipe-edit button'))
-      .find(button => button.textContent.trim() === text).click();
-    settle();
+  const path = () => TestBed.inject(Location).path();
+  const names = () => recipes.recipes().map(recipe => recipe.name);
+  const listed = () => Array.from(page().querySelectorAll('app-recipe-item h2'), item => item.textContent);
+  const field = (selector: string) => page().querySelector(`app-recipe-edit ${selector}`) as HTMLInputElement;
+
+  const open = async (url: string) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
   };
-  const fillRecipe = (name: string) => {
-    type(field('#name'), name);
-    type(field('#description'), 'Sweet');
-    type(field('#imagePath'), 'http://example.test/cake.png');
+  const type = async (selector: string, value: string) => {
+    field(selector).value = value;
+    field(selector).dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const click = async (text: string) => {
+    const target = Array.from(page().querySelectorAll<HTMLElement>('button, a')).find(item => item.textContent?.trim() === text);
+    if (!target) {
+      throw new Error(`"${text}" is not on the screen`);
+    }
+    target.click();
+    await fixture.whenStable();
+  };
+  const fillRecipe = async (name: string) => {
+    await type('#name', name);
+    await type('#description', 'Sweet');
+    await type('#imagePath', 'http://example.test/cake.png');
   };
 
-  beforeEach(fakeAsync(() => {
-    TestBed.configureTestingModule({ imports: [AppModule, RouterTestingModule] });
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ imports: [AppModule] });
     fixture = TestBed.createComponent(AppComponent);
     recipes = TestBed.inject(RecipeService);
-    settle();
-  }));
-
-  it('adds a recipe and refreshes the list', fakeAsync(() => {
-    open('/recipes/new');
-    fillRecipe('  Cake ');
-    click('Add Ingredient');
-    type(field('[formControlName=name][placeholder]'), 'Flour');
-    type(field('[formControlName=amount]'), '2');
-    click('Save');
-
-    expect(recipes.getRecipes()[2].name).toBe('Cake');
-    expect(recipes.getRecipes()[2].ingredients[0].amount).toBe(2);
-    expect(page().querySelector('app-recipe-list').textContent).toContain('Cake');
-  }));
-
-  it('updates only the edited recipe', fakeAsync(() => {
-    open('/recipes/0/edit');
-    type(field('#name'), 'Boiled eggs');
-    click('Save');
-
-    expect(recipes.getRecipes().map(recipe => recipe.name)).toEqual(['Boiled eggs', 'Steak']);
-    expect(TestBed.inject(Location).path()).toBe('/recipes/0');
-  }));
-
-  it('discards the changes on cancel', fakeAsync(() => {
-    open('/recipes/0/edit');
-    type(field('#name'), 'Changed');
-    type(field('[formControlName=name][placeholder]'), 'Changed');
-    click('Cancel');
-
-    expect(recipes.getRecipeById(0).name).toBe('Eggs');
-    expect(recipes.getRecipeById(0).ingredients[0].name).toBe('Meat');
-  }));
-
-  it('explains why a blank name cannot be saved', fakeAsync(() => {
-    open('/recipes/new');
-    fillRecipe('   ');
-    click('Save');
-
-    expect(recipes.getRecipes().length).toBe(2);
-    expect(page().querySelector('app-recipe-edit').textContent).toContain('Please enter a name.');
-  }));
-
-  ['0', '-1', '1.5', ''].forEach(amount => {
-    it(`rejects "${amount}" as an ingredient amount`, fakeAsync(() => {
-      open('/recipes/0/edit');
-      type(field('[formControlName=amount]'), amount);
-      click('Save');
-
-      expect(recipes.getRecipeById(0).ingredients[0].amount).toBe(1);
-      expect(page().querySelector('app-recipe-edit').textContent).toContain('Use a whole number above zero.');
-    }));
+    await open('/recipes');
   });
 
-  ['/recipes/99', '/recipes/99/edit'].forEach(url => {
-    it(`goes back to the list when ${url} does not exist`, fakeAsync(() => {
-      open(url);
-      settle(); // the redirect starts when the component is created
+  it('adds a recipe and refreshes the list', async () => {
+    await click('New Recipe');
+    await fillRecipe('  Cake ');
+    await click('Add Ingredient');
+    await type('[aria-label="Ingredient name"]', 'Flour');
+    await type('[aria-label="Ingredient amount"]', '2');
+    await click('Save');
 
-      expect(TestBed.inject(Location).path()).toBe('/recipes');
-    }));
+    expect(listed()).toEqual(['Eggs', 'Steak', 'Cake']);
+    expect(recipes.recipes()[2].ingredients).toEqual([{ name: 'Flour', amount: 2 }]);
+  });
+
+  it('updates only the edited recipe', async () => {
+    await open('/recipes/0');
+    await click('Edit Recipe');
+    await type('#name', 'Boiled eggs');
+    await click('Save');
+
+    expect(listed()).toEqual(['Boiled eggs', 'Steak']);
+    expect(path()).toBe('/recipes/0');
+    expect(page().querySelector('app-recipe-detail h1')?.textContent).toBe('Boiled eggs');
+  });
+
+  it('discards the changes on cancel', async () => {
+    await open('/recipes/0/edit');
+    await type('#name', 'Changed');
+    await type('[aria-label="Ingredient name"]', 'Changed');
+    await click('Cancel');
+
+    expect(names()).toEqual(['Eggs', 'Steak']);
+    expect(recipes.recipes()[0].ingredients[0].name).toBe('Meat');
+    expect(path()).toBe('/recipes/0');
+  });
+
+  it('removes only the chosen ingredient', async () => {
+    await open('/recipes/0/edit');
+    await click('X');
+    await click('Save');
+
+    expect(recipes.recipes()[0].ingredients.map(item => item.name)).toEqual(['French Fries']);
+  });
+
+  it('loads the other recipe when only the id changes', async () => {
+    await open('/recipes/0/edit');
+    await type('#name', 'Changed');
+    await open('/recipes/1/edit');
+    expect(field('#name').value).toBe('Steak');
+
+    await open('/recipes/0');
+    await open('/recipes/1');
+    expect(page().querySelector('app-recipe-detail h1')?.textContent).toBe('Steak');
+  });
+
+  it('explains why a blank name cannot be saved', async () => {
+    await open('/recipes/new');
+    await fillRecipe('   ');
+    await click('Save');
+
+    expect(names()).toEqual(['Eggs', 'Steak']);
+    expect(page().textContent).toContain('Please enter a name.');
+  });
+
+  it.each(['0', '-1', '1.5', ''])('rejects "%s" as an ingredient amount', async amount => {
+    await open('/recipes/0/edit');
+    await type('[aria-label="Ingredient amount"]', amount);
+    await click('Save');
+
+    expect(recipes.recipes()[0].ingredients[0].amount).toBe(1);
+    expect(page().textContent).toContain('Use a whole number above zero.');
+  });
+
+  it.each(['/recipes/99', '/recipes/99/edit', '/recipes/abc'])('goes back to the list when %s does not exist', async url => {
+    await open(url);
+
+    expect(path()).toBe('/recipes');
+  });
+
+  it('deletes the open recipe', async () => {
+    await open('/recipes/0');
+    await click('Delete Recipe');
+
+    expect(listed()).toEqual(['Steak']);
+    expect(path()).toBe('/recipes');
+  });
+
+  it('sends the ingredients to the shopping list', async () => {
+    await open('/recipes/0');
+    await click('Add to Shopping List');
+
+    expect(TestBed.inject(ShoppingListService).ingredients().map(item => item.name)).toEqual(['Apple', 'Tomatoes', 'Meat', 'French Fries']);
+  });
+
+  it('opens the menu and closes it with a click outside', async () => {
+    const menu = () => page().querySelector('app-header .dropdown-menu')?.classList.contains('show');
+    document.body.appendChild(page());
+
+    await click('Manage');
+    expect(menu()).toBe(true);
+    page().querySelector('main')?.click();
+    await fixture.whenStable();
+    expect(menu()).toBe(false);
   });
 });
