@@ -2,6 +2,16 @@
 
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 10.2.4.
 
+## Requirements
+
+The project uses Angular 10 with TypeScript 4.0. Install the locked versions with `npm ci`.
+
+Angular 10 uses webpack 4, which needs one extra option on Node.js 17 or later:
+
+```bash
+export NODE_OPTIONS=--openssl-legacy-provider
+```
+
 ## Development server
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
@@ -16,7 +26,7 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io). For a single run without opening a window, use `ng test --watch=false --browsers=ChromeHeadless`.
 
 ## Running end-to-end tests
 
